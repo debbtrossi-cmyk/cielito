@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cielito</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/dancing-script@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/quicksand@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/quicksand@5/700.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:linear-gradient(#070b22,#1b1d4d 70%,#3a2a5c);color:#f6f1e7;font:16px/1.45 Quicksand,system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+main{max-width:480px;margin:auto;padding:72px 20px 48px}
+h1{font:700 2.6rem 'Dancing Script',cursive;margin:8px 0}
+input,textarea{width:100%;padding:12px;margin:6px 0 14px;border-radius:12px;border:1px solid #ffffff40;background:#ffffff12;color:inherit;font:inherit}
+button{font:inherit;color:inherit;background:#ffffff12;border:2px solid transparent;border-radius:999px;padding:10px 14px;cursor:pointer}
+.fila{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+.fila button.on{border-color:#ffd36b}
+.color{width:42px;height:42px}
+.enlace{background:none;text-decoration:underline;padding:8px 0}
+a.cafe{display:block;text-align:center;color:#ffe39a;margin-top:28px}
+.grande{width:100%;background:#ffd36b;color:#2a1c00;font-weight:700;padding:15px;margin-top:8px}
+#cohetes{display:flex;flex-wrap:wrap;gap:18px;justify-content:center;margin:28px 0}
+.cohete{font-size:2rem;border-radius:16px;min-width:70px}
+.cohete.abierto{opacity:.55}
+dialog{background:#1b1d4d;color:inherit;border:2px solid #ffd36b;border-radius:20px;width:min(90vw,400px);overflow-wrap:anywhere;white-space:pre-wrap}
+[hidden]{display:none!important}
+small{opacity:.75}
+.cielo{position:fixed;inset:0;z-index:2;background:radial-gradient(circle at 50% 35%,#2f74d0,#123a86 55%,#08164a);display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow:auto;padding:32px 24px;text-align:center;overflow-wrap:anywhere;animation:aparecer 1s}
+.cielo p{font:700 2.1rem/1.4 'Dancing Script',cursive;white-space:pre-wrap;max-width:440px;text-shadow:0 0 14px #fff8}
+.cielo strong{color:#ffe39a}
+.cielo i{position:fixed;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 8px 2px #fff;animation:titilar 1.8s infinite;opacity:0;pointer-events:none}
+@keyframes titilar{50%{opacity:1;transform:scale(1.6)}}
+@keyframes aparecer{from{opacity:0}}
+.ayuda{position:fixed;top:16px;right:16px;z-index:1;width:42px;height:42px;padding:0;border-color:#ffffff60;font-weight:700}
+#faq{white-space:normal}
+#faq h2{font:700 2rem 'Dancing Script',cursive;margin:0 0 8px}
+#faq details{border-bottom:1px solid #ffffff30;padding:10px 0}
+#faq summary{font-weight:700;cursor:pointer}
+#faq>button{margin-top:14px}
+.sonido{position:fixed;top:16px;right:68px;z-index:4;width:42px;height:42px;padding:0;border-color:#ffffff60}
+</style></head><body>
+<canvas id="c"></canvas>
+<main>
+<button class="ayuda" aria-label="Cómo funciona" onclick="faq.showModal()">?</button>
+<button class="sonido" id="sonido"></button>
+<h1 id="titulo">Cielito</h1>
+<section id="inicio" hidden>
+  <p>Creá tu cielo, compartí el link y recibí deseos que se abren a las 00:00 del 1 de enero ✨</p>
+  <form id="crear"><label>Tu nombre<input id="minombre" maxlength="30" required></label>
+    <button class="grande">Crear mi cielo 🎆</button></form>
+</section>
+<section id="visita" hidden>
+  <p>Dejame un deseo para el 2027. Lo voy a ver a las 00:00 del 1 de enero ✨</p>
+  <form id="f">
+    <label>Tu nombre<input id="nombre" maxlength="30" required></label>
+    <label>Tu deseo<textarea id="mensaje" rows="4" maxlength="400" required></textarea></label>
+    Elegí la forma<div class="fila" id="formas"></div>
+    Elegí el color<div class="fila" id="colores"></div>
+    <button class="grande">Dejar mi cohete 🚀</button>
+  </form>
+  <button class="enlace" id="borrar" hidden>Borrar el cohete que dejé</button>
+  <button class="grande" id="otro">Crear mi propio cielo</button>
+</section>
+<section id="duena" hidden>
+  <p id="cuenta"></p>
+  <div id="cohetes"></div>
+  <button class="grande" id="compartir">Compartir mi cielo</button>
+</section>
+<p id="aviso" role="status"></p>
+<a class="cafe" id="cafe" target="_blank" rel="noopener" hidden>☕ Invitame un cafecito</a>
+<p id="demo" hidden><small>Modo prueba: todo queda solo en este teléfono.</small><br>
+<button id="ver" hidden>Ver como visita</button> <button id="media" hidden>Simular las 00:00</button></p>
+</main>
+<div class="cielo" id="mensajeCielo" role="dialog" aria-modal="true" hidden><p id="deseo"></p><strong id="autor"></strong><br><button id="cerrarCielo">Volver a mis cohetes</button></div>
+<dialog id="faq"><h2>Cómo funciona</h2>
+<details><summary>¿Cómo tengo mi cielo?</summary><p>Tocá “Crear mi cielo”, poné tu nombre y compartí el link en tu estado.</p></details>
+<details><summary>¿Cómo dejo un deseo?</summary><p>Entrá al link de tu amigo, escribí, elegí forma y color, y tocá “Dejar mi cohete”.</p></details>
+<details><summary>¿Quién puede leer los mensajes?</summary><p>En la app, solo quien creó el cielo, desde su celular. Quien administra Cielito podría verlos en la base de datos, así que no escribas datos sensibles.</p></details>
+<details><summary>¿Cuándo se abren los cohetes?</summary><p>A las 00:00 del 1 de enero de 2027, en el horario de quien creó el cielo.</p></details>
+<details><summary>¿Puedo borrar un deseo que dejé?</summary><p>Sí, durante 24 horas, desde el mismo teléfono y navegador donde lo dejaste.</p></details>
+<details><summary>¿Desde dónde veo mis deseos?</summary><p>Desde el mismo celular y navegador donde creaste tu cielo. Si borrás los datos del navegador o cambiás de teléfono, no se puede recuperar.</p></details>
+<button onclick="faq.close()">Cerrar</button></dialog>
+<dialog id="carta"><strong id="de"></strong><p id="texto"></p><button onclick="carta.close()">Cerrar</button></dialog>
+<script>
+// Completar con los datos de Supabase
+const URL_BASE = "https://krqpzichiiwulrfeviny.supabase.co";
+const CLAVE_PUBLICA = "sb_publishable_g10KLhThEZxYmbZMsp90nQ_3DPrgOTN";
+const CAFECITO = "";   // ej: https://cafecito.app/tuusuario
+
+const DEMO = !URL_BASE;
+const $ = id => document.getElementById(id);
+const FORMAS = {estrella:"⭐ Estrella",corazon:"❤️ Corazón",palmera:"🌴 Palmera",espiral:"🌀 Espiral"};
+const COLORES = ["#ffd36b","#ff5d73","#5ee1ff","#8cff8a","#c58bff","#ffffff"];
+let forma = "estrella", color = COLORES[0], simulada = false, deseos = [], cielo = null, codigo = "";
+const leer = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch { return def; } };
+const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+function elegir(caja, valores, pintar, set) {
+  valores.forEach((v, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; pintar(b, v); if (!i) b.className += " on";
+    b.onclick = () => { [...caja.children].forEach(x => x.classList.remove("on")); b.classList.add("on"); set(v); };
+    caja.append(b);
+  });
+}
+elegir($("formas"), Object.keys(FORMAS), (b, v) => b.textContent = FORMAS[v], v => forma = v);
+elegir($("colores"), COLORES, (b, v) => { b.className = "color"; b.style.background = v; b.ariaLabel = "color " + v; }, v => color = v);
+
+const prueba = leer("prueba", {cielos: [], deseos: []});
+function simular(fn, a) {
+  const c = prueba.cielos.find(x => x.id === (a.p_id || a.p_cielo) || x.codigo === a.p_codigo);
+  let res = c || null;
+  if (fn === "crear_cielo") {
+    res = {id: "p" + Date.now(), codigo: "prueba" + Math.random().toString(36).slice(2, 8), nombre: a.p_nombre, abre_en: new Date(2027, 0, 1).toISOString()};
+    prueba.cielos.push(res);
+  }
+  if (fn === "dejar_deseo") {
+    const d = {id: Date.now(), cielo: a.p_cielo, nombre: a.p_nombre, mensaje: a.p_mensaje, forma: a.p_forma, color: a.p_color};
+    prueba.deseos.push(d); res = {borrar: d.id};
+  }
+  if (fn === "borrar_deseo") { prueba.deseos = prueba.deseos.filter(d => d.id !== a.p_borrar); res = true; }
+  if (fn === "abrir_cielo") res = prueba.deseos.filter(d => d.cielo === c?.id);
+  guardar("prueba", prueba);
+  return res;
+}
+async function api(fn, args) {
+  if (DEMO) return simular(fn, args);
+  const h = {apikey: CLAVE_PUBLICA, "Content-Type": "application/json"};
+  if (CLAVE_PUBLICA.startsWith("eyJ")) h.Authorization = "Bearer " + CLAVE_PUBLICA;
+  const r = await fetch(URL_BASE + "/rest/v1/rpc/" + fn, {method: "POST", headers: h, body: JSON.stringify(args)});
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+const avisar = t => $("aviso").textContent = t;
+const fallo = () => avisar("Algo falló. Probá de nuevo.");
+
+function mostrarVista(v) {
+  for (const id of ["inicio", "visita", "duena"]) $(id).hidden = id !== v;
+  $("titulo").textContent = v === "inicio" || !cielo ? "Cielito" : "El cielo de " + cielo.nombre;
+  $("ver").hidden = v === "inicio"; $("media").hidden = v !== "duena";
+  $("ver").textContent = v === "duena" ? "Ver como visita" : "Ver mi cielo";
+  if (v === "visita") $("borrar").hidden = !misBorrables().length;
+  if (v === "duena") cargar();
+}
+async function entrar(c) {
+  const x = await api("entrar", {p_codigo: c});
+  if (!x) return avisar("No pudimos abrir tu cielo.");
+  cielo = x; codigo = c; guardar("micodigo", c); avisar(""); mostrarVista("duena");
+}
+const misBorrables = () => leer("dejados", []).filter(x => x.cielo === cielo.id && Date.now() - x.cuando < 864e5);
+
+$("crear").onsubmit = async e => {
+  e.preventDefault();
+  const nombre = $("minombre").value.trim(); if (!nombre) return;
+  const boton = e.submitter; boton.disabled = true;
+  try {
+    const x = await api("crear_cielo", {p_nombre: nombre, p_zona: Intl.DateTimeFormat().resolvedOptions().timeZone});
+    await entrar(x.codigo);
+    avisar("¡Tu cielo está listo! Abrilo siempre desde este celular y navegador.");
+  } catch { fallo(); }
+  boton.disabled = false;
+};
+$("f").onsubmit = async e => {
+  e.preventDefault();
+  const nombre = $("nombre").value.trim(), mensaje = $("mensaje").value.trim();
+  if (!nombre || !mensaje) return;
+  const boton = e.submitter; boton.disabled = true;
+  try {
+    const x = await api("dejar_deseo", {p_cielo: cielo.id, p_nombre: nombre, p_mensaje: mensaje, p_forma: forma, p_color: color});
+    guardar("dejados", [...leer("dejados", []), {cielo: cielo.id, borrar: x.borrar, cuando: Date.now()}]);
+    $("f").reset(); $("borrar").hidden = false; avisar("¡Listo! Tu cohete quedó esperando la medianoche 🎆");
+    estallar(innerWidth / 2, innerHeight / 3, color, forma);
+  } catch { fallo(); }
+  boton.disabled = false;
+};
+$("borrar").onclick = async () => {
+  const ultimo = misBorrables().pop();
+  if (!ultimo || !confirm("¿Borrar el último cohete que dejaste?")) return;
+  try {
+    await api("borrar_deseo", {p_borrar: ultimo.borrar});
+    guardar("dejados", leer("dejados", []).filter(x => x.borrar !== ultimo.borrar));
+    $("borrar").hidden = !misBorrables().length; avisar("Cohete borrado.");
+  } catch { fallo(); }
+};
+$("otro").onclick = () => {
+  const mio = leer("micodigo", "");
+  if (mio) entrar(mio).catch(fallo); else { avisar(""); mostrarVista("inicio"); }
+};
+
+const esHora = () => simulada || Date.now() >= Date.parse(cielo.abre_en);
+const abiertos = new Set();
+
+function dibujar() {
+  const s = Math.max(0, Math.ceil((Date.parse(cielo.abre_en) - Date.now()) / 1000));
+  const falta = `${Math.floor(s/86400)}d ${Math.floor(s/3600)%24}h ${Math.floor(s/60)%60}m ${s%60}s`;
+  $("cuenta").textContent = `${deseos.length} ${deseos.length === 1 ? "cohete" : "cohetes"} en tu cielo. ` + (esHora() ? "¡Feliz 2027! Tocalos para abrirlos." : "Se abren en " + falta);
+}
+function cohetes() {
+  $("cohetes").replaceChildren(...deseos.map(d => {
+    const b = document.createElement("button");
+    b.className = "cohete" + (abiertos.has(d.id) ? " abierto" : "");
+    b.textContent = "🚀"; b.style.background = d.color + "55"; b.ariaLabel = "cohete " + d.id;
+    b.onclick = () => {
+      if (!esHora()) { $("de").textContent = "Todavía no 🤫"; $("texto").textContent = "Este cohete se enciende a las 00:00 del 1 de enero."; return carta.showModal(); }
+      if (!d.mensaje) return cargar();
+      abiertos.add(d.id); cohetes();
+      estallar(innerWidth / 2, innerHeight / 3, d.color, d.forma);
+      setTimeout(() => mostrar(d), 1000);
+    };
+    return b;
+  }));
+  dibujar();
+}
+let fiesta;
+function mostrar(d) {
+  const c = $("mensajeCielo");
+  $("deseo").textContent = d.mensaje; $("autor").textContent = "De " + d.nombre;
+  c.querySelectorAll("i").forEach(x => x.remove());
+  for (let n = 0; n < 45; n++) {
+    const i = document.createElement("i");
+    i.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:${Math.random()*2}s`;
+    c.append(i);
+  }
+  c.hidden = false;
+  const boom = () => estallar(innerWidth * (.15 + Math.random() * .7), innerHeight * (.1 + Math.random() * .25), d.color, d.forma);
+  boom(); clearInterval(fiesta); fiesta = setInterval(boom, 2200);
+}
+$("cerrarCielo").onclick = () => { $("mensajeCielo").hidden = true; clearInterval(fiesta); };
+async function cargar() {
+  try { deseos = await api("abrir_cielo", {p_codigo: codigo}); cohetes(); }
+  catch { $("cuenta").textContent = "No se pudo cargar. Recargá la página."; }
+}
+$("compartir").onclick = async () => {
+  const url = location.href.split(/[?#]/)[0] + "?c=" + cielo.id;   // nunca incluye el código
+  try {
+    if (navigator.share) await navigator.share({text: "Dejame un deseo para el 2027 ✨ (se abre a las 00:00)", url});
+    else { await navigator.clipboard.writeText(url); avisar("Link copiado"); }
+  } catch {}
+};
+
+// Sonidos generados en el momento (sin archivos)
+let audio, mudo = leer("mudo", false);
+const pintarSonido = () => { $("sonido").textContent = mudo ? "🔇" : "🔊"; $("sonido").ariaLabel = mudo ? "Activar sonido" : "Silenciar"; };
+$("sonido").onclick = () => { mudo = !mudo; guardar("mudo", mudo); pintarSonido(); if (audio) mudo ? audio.suspend() : audio.resume(); };
+pintarSonido();
+addEventListener("pointerdown", () => { try { audio ||= new AudioContext(); if (!mudo) audio.resume(); } catch {} }, true);
+function nota(freq, cuando, dur, vol, tipo = "sine", hasta) {
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + cuando;
+  o.type = tipo; o.frequency.setValueAtTime(freq, t);
+  if (hasta) o.frequency.exponentialRampToValueAtTime(hasta, t + dur);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dur);
+}
+function ruido(cuando, dur, vol, corte) {
+  const n = Math.floor(audio.sampleRate * dur), buf = audio.createBuffer(1, n, audio.sampleRate), x = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3;
+  const src = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+  src.buffer = buf; f.type = "lowpass"; f.frequency.value = corte; g.gain.value = vol;
+  src.connect(f).connect(g).connect(audio.destination); src.start(audio.currentTime + cuando);
+}
+function sonar(f) {
+  if (!audio || mudo) return;
+  nota(400, 0, .45, .05, "sine", 1600);                                   // silbido
+  ruido(.45, .9, .45, 900);                                               // explosión
+  for (let i = 0; i < 14; i++) ruido(.7 + Math.random(), .04, .1, 8000);  // chispas
+  if (f === "estrella") [1047, 1319, 1568, 2093].forEach((n, i) => nota(n, .6 + i * .11, .8, .09));
+  if (f === "corazon") [0, .22, .8, 1.02].forEach(t => nota(110, .6 + t, .2, .35, "sine", 55));
+  if (f === "palmera") [392, 523, 659, 523, 784].forEach((n, i) => nota(n, .6 + i * .15, .25, .14, "triangle"));
+  if (f === "espiral") { nota(300, .6, 1.2, .08, "triangle", 1800); nota(450, .7, 1.2, .05, "sine", 2700); }
+}
+
+const cv = $("c"), cx = cv.getContext("2d");
+let chispas = [], andando = false;
+function estallar(x, y, col, f) {
+  sonar(f);
+  cv.width = innerWidth; cv.height = innerHeight;
+  for (let i = 0; i < 140; i++) {
+    const t = i / 140 * Math.PI * 2; let vx = Math.cos(t), vy = Math.sin(t);
+    if (f === "corazon") { vx = Math.sin(t) ** 3; vy = -(13*Math.cos(t) - 5*Math.cos(2*t) - 2*Math.cos(3*t) - Math.cos(4*t)) / 16; }
+    if (f === "estrella") { const r = .55 + .45 * Math.abs(Math.cos(2.5 * t)) ** 3; vx *= r; vy *= r; }
+    if (f === "espiral") { vx = Math.cos(t * 3) * i / 140; vy = Math.sin(t * 3) * i / 140; }
+    if (f === "palmera") { const a = -Math.PI/2 + (i % 7 - 3) * .42, r = .3 + Math.floor(i / 7) / 28; vx = Math.cos(a) * r; vy = Math.sin(a) * r; }
+    chispas.push({x, y, vx: vx * 5, vy: vy * 5, vida: 100, col});
+  }
+  if (!andando) { andando = true; animar(); }
+}
+function animar() {
+  cx.clearRect(0, 0, cv.width, cv.height);
+  chispas = chispas.filter(p => p.vida-- > 0);
+  for (const p of chispas) {
+    p.x += p.vx; p.y += p.vy; p.vx *= .97; p.vy = p.vy * .97 + .025;
+    cx.globalAlpha = p.vida / 100; cx.fillStyle = p.col; cx.fillRect(p.x, p.y, 3, 3);
+  }
+  if (chispas.length) requestAnimationFrame(animar); else andando = false;
+}
+
+if (DEMO) {
+  $("demo").hidden = false;
+  $("ver").onclick = () => { avisar(""); mostrarVista($("duena").hidden ? "duena" : "visita"); };
+  $("media").onclick = () => { simulada = true; cohetes(); };
+}
+if (CAFECITO) { $("cafe").href = CAFECITO; $("cafe").hidden = false; }
+(async () => {
+  const id = new URLSearchParams(location.search).get("c"), mio = leer("micodigo", "");
+  if (id) {
+    cielo = await api("ver_cielo", {p_id: id});
+    if (cielo) return mostrarVista("visita");
+    avisar("No encontramos ese cielo.");
+  }
+  if (mio) await entrar(mio);
+  if (!cielo) mostrarVista("inicio");
+})().catch(fallo);
+setInterval(() => { if (!$("duena").hidden) dibujar(); }, 1000);
+</script></body></html>
